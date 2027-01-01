@@ -1,0 +1,51 @@
+# Nothing here starts with the computer: run ./play.sh when you want to play.
+services:
+  db:
+    image: postgres:18-alpine
+    restart: "no"
+    environment:
+      POSTGRES_USER: tienlen
+      POSTGRES_DB: tienlen
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env and set POSTGRES_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -U tienlen -h 127.0.0.1
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://tienlen:${POSTGRES_PASSWORD}@db/tienlen
+      BASE_URL: ${BASE_URL:-http://localhost:3000}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      DEV_LOGIN: ${DEV_LOGIN:-false}
+      TUNNEL_INFO: http://link:2000/quicktunnel
+    ports:
+      # Only this machine. Friends come in through the tunnel below.
+      - 127.0.0.1:3000:3000
+
+  # A new public https://….trycloudflare.com address on every start. ./play.sh prints it.
+  link:
+    image: cloudflare/cloudflared:latest
+    restart: "no"
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 --url http://app:3000
+
+  # Optional fixed address on your own domain:
+  #   docker compose --profile public up -d
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [public]
+    restart: "no"
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+
+volumes:
+  db:
