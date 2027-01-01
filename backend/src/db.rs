@@ -167,6 +167,8 @@ pub struct Stats {
     first: i64,
     second: i64,
     third: i64,
+    /// Only possible with five players.
+    fourth: i64,
     /// Last place at tables of any size, burned games included.
     last: i64,
     burned: i64,
@@ -181,6 +183,7 @@ pub async fn stats(db: &PgPool, only: Option<i64>, kind: Option<&str>) -> Result
             count(*) FILTER (WHERE place = 1) AS first,
             count(*) FILTER (WHERE place = 2 AND place < n AND NOT cong) AS second,
             count(*) FILTER (WHERE place = 3 AND place < n AND NOT cong) AS third,
+            count(*) FILTER (WHERE place = 4 AND place < n AND NOT cong) AS fourth,
             count(*) FILTER (WHERE place = n OR cong) AS last,
             count(*) FILTER (WHERE cong) AS burned
          FROM users u

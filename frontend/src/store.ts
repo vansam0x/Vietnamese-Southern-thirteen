@@ -11,6 +11,7 @@ export const GAMES: Record<Kind, string> = {
 export const KINDS = Object.keys(GAMES) as Kind[];
 
 export type LobbyRoom = {
+  seats: number;
   kind: Kind;
   code: string;
   name: string;

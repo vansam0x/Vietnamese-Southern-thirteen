@@ -8,7 +8,8 @@ import { PanelButton, SidePanel } from "./SidePanel";
 import { copyInvite, GAMES, isPhom, KINDS, send, useStore, type Board, type Chat, type Kind, type Room, type Seat } from "./store";
 
 // Play runs counter-clockwise, as it does around a real mat.
-const SIDES = ["bottom", "right", "top", "left"];
+/** Seats in playing order, starting from the viewer. A fifth one shares the top of the mat. */
+const SIDES: Record<number, string[]> = { 4: ["bottom", "right", "top", "left"], 5: ["bottom", "right", "top tr", "top tl", "left"] };
 
 export function RoomView({ room }: { room: Room }) {
   const { me, chat } = useStore();
@@ -18,7 +19,7 @@ export function RoomView({ room }: { room: Room }) {
   const declaring = !!room.game && !isPhom(room.game) && room.game.declaring;
   const myTurn = !!room.game && !declaring && room.game.turn === mySeat;
   const isHost = room.host === me?.id && mySeat !== null;
-  const side = (seat: number) => SIDES[(seat - (mySeat ?? 0) + 4) % 4];
+  const side = (seat: number) => SIDES[room.seats.length][(seat - (mySeat ?? 0) + room.seats.length) % room.seats.length];
 
   useEffect(() => {
     document.title = myTurn ? "Your turn! Thirteen" : `${room.name}, Thirteen`;
@@ -46,7 +47,7 @@ export function RoomView({ room }: { room: Room }) {
       </header>
       <main className="play mat">
         <MatArt />
-        <div className={`table ${room.kneel ? "with-figures" : ""}`}>
+        <div className={`table ${room.kneel ? "with-figures" : ""} ${room.seats.length === 5 ? "five" : ""}`}>
           {room.seats.map((s, i) => (
             <div key={i} className={`seat ${side(i)}`}>
               {s ? (

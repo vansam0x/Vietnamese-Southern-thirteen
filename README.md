@@ -1,6 +1,6 @@
 # Thirteen
 
-Play Vietnamese card games in the browser: two to four players per table, any number of viewers, table chat, direct messages and live notifications.
+Play Vietnamese card games in the browser: two to four players per table (five for Sâm lốc), any number of viewers, table chat, direct messages and live notifications.
 
 - **Games:** Tiến lên miền Nam, Tiến lên miền Bắc, Sâm lốc and Phỏm. Pick one when opening a table; the host can switch between deals. The host deals the first game; after that the next one starts 10 seconds after each result, until the host presses **Pause**.
 - **Help while playing:** with something on the table, one click picks the whole pair, straight or other combination that beats it (**Smart pick**, can be turned off). Cards that cannot be played are dimmed, and **Hint** steps through your options.

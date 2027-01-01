@@ -93,7 +93,7 @@ function Tables() {
           {lobby.rooms.map((r) => (
             <li key={r.code}>
               <div className="mat mini-mat" aria-hidden>
-                {[0, 1, 2, 3].map((i) => (r.players[i] ? <Avatar key={i} user={r.players[i]} /> : <span key={i} className="avatar vacant" />))}
+                {Array.from({ length: r.seats }, (_, i) => (r.players[i] ? <Avatar key={i} user={r.players[i]} /> : <span key={i} className="avatar vacant" />))}
               </div>
               <div className="room-info">
                 <h2>{r.name}</h2>
@@ -101,7 +101,7 @@ function Tables() {
                   <b>{GAMES[r.kind]}</b>
                 </p>
                 <p>
-                  {r.playing ? "Game on" : "Waiting"}, {r.players.length} of 4 seated
+                  {r.playing ? "Game on" : "Waiting"}, {r.players.length} of {r.seats} seated
                   {r.spectators > 0 && `, ${r.spectators} watching`}
                 </p>
                 <p>
@@ -115,7 +115,7 @@ function Tables() {
                   </button>
                 ) : (
                   <>
-                    <button className="primary" disabled={r.players.length === 4} onClick={() => send({ type: "join", code: r.code, sit: true })}>
+                    <button className="primary" disabled={r.players.length === r.seats} onClick={() => send({ type: "join", code: r.code, sit: true })}>
                       Take a seat
                     </button>
                     <button onClick={() => send({ type: "join", code: r.code })}>Watch</button>
@@ -197,15 +197,19 @@ function useLoad<T>(path: string) {
 
 export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
-type Stats = User & { games: number; first: number; second: number; third: number; last: number; burned: number };
+type Stats = User & { games: number; first: number; second: number; third: number; fourth: number; last: number; burned: number };
 const STAT_COLUMNS = [
   ["first", "First"],
   ["second", "Second"],
   ["third", "Third"],
+  ["fourth", "Fourth"],
   ["last", "Last"],
   ["burned", "Burned"],
   ["games", "Games"],
 ] as const;
+
+/** Fourth without being last takes five players, so most tables never need the column. */
+const statColumns = (rows: Stats[]) => STAT_COLUMNS.filter(([k]) => k !== "fourth" || rows.some((u) => u.fourth > 0));
 
 function Leaderboard({ me }: { me: User }) {
   const [kind, setKind] = useState<Kind | "">("");
@@ -235,7 +239,7 @@ function Leaderboard({ me }: { me: User }) {
                   <th>Rank</th>
                   <th>Player</th>
                   <th>Points</th>
-                  {STAT_COLUMNS.map(([k, label]) => <th key={k}>{label}</th>)}
+                  {statColumns(data).map(([k, label]) => <th key={k}>{label}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -244,7 +248,7 @@ function Leaderboard({ me }: { me: User }) {
                     <td>{i + 1}</td>
                     <td className="who"><Avatar user={u} />{u.name}</td>
                     <td>{u.points}</td>
-                    {STAT_COLUMNS.map(([k]) => <td key={k}>{u[k]}</td>)}
+                    {statColumns(data).map(([k]) => <td key={k}>{u[k]}</td>)}
                   </tr>
                 ))}
               </tbody>
@@ -263,7 +267,7 @@ function MyStats() {
   if (!s) return null;
   return (
     <dl className="my-stats">
-      {STAT_COLUMNS.map(([k, label]) => (
+      {statColumns([s]).map(([k, label]) => (
         <div key={k}>
           <dt>{label}</dt>
           <dd>
@@ -277,7 +281,7 @@ function MyStats() {
 }
 
 type Played = { id: number; kind: Kind; room_name: string; ended_at: string; place: number; cong: boolean; delta: number; opponents: string[] };
-export const PLACES = ["", "First", "Second", "Third", "Last"];
+export const PLACES = ["", "First", "Second", "Third", "Fourth", "Last"];
 
 function History() {
   const { data, error } = useLoad<Played[]>("/history");

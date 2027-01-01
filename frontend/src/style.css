@@ -206,6 +206,8 @@ th, td { padding: 0.5rem 0.75rem 0.5rem 0; text-align: left; border-bottom: 1px 
 .seat { position: relative; display: grid; align-content: center; justify-items: center; min-width: 0; }
 /* Full width, so names have room on phones. */
 .seat.top { grid-area: 1 / 1 / 2 / -1; }
+.seat.tl { width: 50%; justify-self: start; }
+.seat.tr { width: 50%; justify-self: end; }
 .seat.bottom { grid-area: 3 / 1 / 4 / -1; }
 .seat.left { grid-area: left; }
 .seat.right { grid-area: right; }
@@ -309,6 +311,8 @@ th, td { padding: 0.5rem 0.75rem 0.5rem 0; text-align: left; border-bottom: 1px 
 .toast button.plain:hover { background: none; }
 .toast.event { background: var(--leaf); }
 .toast.error { background: #8e1620; }
+/* With five seated there is no free corner: one table event at a time. */
+:root:has(.table.five) .toast.event:not(:last-child) { display: none; }
 
 @media (max-width: 900px) {
   .shell { grid-template-columns: 1fr; }
@@ -334,7 +338,12 @@ th, td { padding: 0.5rem 0.75rem 0.5rem 0; text-align: left; border-bottom: 1px 
   .room-title { flex-basis: 100%; }
   .play { padding: 0.5rem calc(var(--band) + 0.1rem); }
   .table { grid-template-columns: minmax(0, 6rem) minmax(0, 1fr) minmax(0, 6rem); }
-  .left .player, .right .player { flex-direction: column; text-align: center; }
+  .left .player, .right .player, .tl .player, .tr .player { flex-direction: column; text-align: center; }
+  /* Half a phone wide: the name matters more than the avatar. */
+  .tl .avatar, .tr .avatar, .tl .knelt span, .tr .knelt span { display: none; }
+  .tl .player, .tr .player { gap: 0.2rem; padding: 0.3rem 0.4rem; }
+  .tl .card-back, .tr .card-back { width: 2.6rem; height: 1.5rem; }
+  .tl .figure, .tr .figure { --f: 5.5rem; }
   .pile { --w: 40px; }
   .mini { min-width: 1.45rem; font-size: 0.75rem; }
   .hand-actions { flex-wrap: wrap; }

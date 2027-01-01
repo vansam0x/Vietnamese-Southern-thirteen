@@ -95,7 +95,7 @@ function act(p) {
     // Lead a pair now and then so answers are not only singles.
     const at = hand.findIndex((c, i) => c >> 2 === hand[i + 1] >> 2 && (kind !== "north" || (c & 2) === (hand[i + 1] & 2)));
     const ok = at >= 0 && game.must_include === null && hand.length > 2;
-    const next = [1, 2, 3].map((k) => p.room.seats[(you_seat + k) % 4]).find((s) => s.in_game && s.place === null);
+    const next = [1, 2, 3, 4].map((k) => p.room.seats[(you_seat + k) % p.room.seats.length]).find((s) => s?.in_game && s.place === null);
     const single = kind === "sam" && next?.cards === 1 ? hand.at(-1) : hand[0];
     p.send({ type: "play", cards: ok ? hand.slice(at, at + 2) : [single] });
   } else p.send(game.options.length ? { type: "play", cards: game.options[0][1] } : { type: "pass" });
@@ -129,8 +129,9 @@ for (const [n, kind] of order.entries()) {
     else if (r.place === 4 || r.cong) kneeling.add(r.user.id);
     knelt[r.user.id] = (knelt[r.user.id] ?? 0) + (kneeling.has(r.user.id) ? 1 : 0);
   }
-  assert.deepEqual(end.seats.map((s) => s.knelt), end.seats.map((s) => knelt[s.user.id]));
-  assert.deepEqual(end.seats.map((s) => s.kneeling), end.seats.map((s) => kneeling.has(s.user.id)));
+  const seated = end.seats.filter(Boolean);
+  assert.deepEqual(seated.map((s) => s.knelt), seated.map((s) => knelt[s.user.id]));
+  assert.deepEqual(seated.map((s) => s.kneeling), seated.map((s) => kneeling.has(s.user.id)));
   console.log(`${kind} ${n + 1}:`, end.result.rows.map((r) => `${r.user.name.split("-")[0]} ${r.delta}`).join(", "));
 }
 
@@ -188,11 +189,42 @@ if (a.room.game) {
   }
 }
 
+// Sâm seats five; the other games four
+const five = await Promise.all(["V1", "V2", "V3", "V4", "V5"].map(client));
+wait = five[0].until((m) => m.type === "room", "second room");
+five[0].send({ type: "create", name: "five", private: false, bet: 10, turn_secs: 10, kneel: true, game: "sam" });
+const second = (await wait).code;
+for (const p of five.slice(1)) {
+  wait = p.until((m) => m.type === "room" && m.you_seat !== null, "one of five seats");
+  p.send({ type: "join", code: second, sit: true });
+  await wait;
+}
+const ended = five[0].until((m) => m.type === "room" && m.result, "five-player game over");
+const bots = setInterval(() => five.forEach((p) => p.room.game && act(p)), 60);
+five[0].send({ type: "start" });
+const { rows } = (await ended).result;
+clearInterval(bots);
+assert.equal(rows.length, 5);
+assert.equal(rows.reduce((s, r) => s + r.delta, 0), 0);
+console.log("sam with five:", rows.map((r) => `${r.user.name.split("-")[0]} ${r.delta}`).join(", "));
+wait = five[0].until((m) => m.type === "error" && m.text.startsWith("Only four"), "five cannot play the others");
+five[0].send({ type: "set_game", game: "phom" });
+await wait;
+wait = five[0].until((m) => m.type === "room" && !m.seats[1], "a free seat");
+five[1].send({ type: "stand" });
+await wait;
+wait = five[0].until((m) => m.type === "room" && m.kind === "phom", "four play on");
+five[0].send({ type: "set_game", game: "phom" });
+assert.deepEqual((await wait).seats.map((s) => s.user.id), [0, 4, 2, 3].map((i) => five[i].me.id));
+five[0].send({ type: "pause" });
+
 // Results reached the database
 await new Promise((r) => setTimeout(r, 300));
 assert((await (await a.api("/history")).json()).length >= GAMES);
+for (const u of await (await five[0].api("/leaderboard")).json())
+  assert.equal(u.first + u.second + u.third + u.fourth + u.last, u.games);
 const [mine] = await (await a.api("/stats")).json();
-assert.equal(mine.first + mine.second + mine.third + mine.last, mine.games);
+assert.equal(mine.first + mine.second + mine.third + mine.fourth + mine.last, mine.games);
 assert(mine.games >= GAMES);
 assert.equal(mine.name, a.me.name);
 assert((await (await a.api("/leaderboard")).json()).every((u) => u.id && u.name && u.games > 0));

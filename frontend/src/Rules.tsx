@@ -41,7 +41,7 @@ const RULES: Record<Kind, ReactNode> = {
   ),
   sam: (
     <>
-      <p>Two to four players get 10 cards each. The first one out takes everything, and suits never matter.</p>
+      <p>Two to five players get 10 cards each. The first one out takes everything, and suits never matter.</p>
       <h2>What you can play</h2>
       <p>A single card, a pair, three or four of a kind, or a straight of three or more in any suits. Straights may start low (A 2 3, 2 3 4) and end with Q K A, but K A 2 is not allowed. Equal ranks do not beat each other.</p>
       <h2>Declaring Sâm</h2>

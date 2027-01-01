@@ -13,7 +13,6 @@ use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 
-const SEATS: usize = 4;
 const CHAT_HISTORY: usize = 50;
 const MAX_ROOMS: usize = 500;
 /// How long an idle seat or an empty room survives without a connection.
@@ -110,7 +109,7 @@ struct Room {
     bet: i64,
     turn_secs: u64,
     host: i64,
-    seats: [Option<Seat>; SEATS],
+    seats: Vec<Option<Seat>>,
     kind: Kind,
     game: Option<Table>,
     deadline: Instant,
@@ -369,6 +368,7 @@ impl Hub {
                     "kneel": r.kneeling.is_some(),
                     "kind": r.kind,
                     "playing": r.game.is_some(),
+                    "seats": r.seats.len(),
                     "players": r.seats.iter().flatten().map(|s| &s.user).collect::<Vec<_>>(),
                     "spectators": self.spectators(code).len(),
                 })
@@ -491,6 +491,16 @@ impl Hub {
                     return Err("Wait until this game is over");
                 }
                 if room.kind != game {
+                    if room.seats.iter().flatten().count() > game.seats() {
+                        return Err("Only four can play that game, so someone has to stand up first");
+                    }
+                    // Whoever sits beyond the last seat moves to a free one.
+                    for i in game.seats()..room.seats.len() {
+                        if let Some(s) = room.seats[i].take() {
+                            *room.seats.iter_mut().find(|s| s.is_none()).unwrap() = Some(s);
+                        }
+                    }
+                    room.seats.resize_with(game.seats(), || None);
                     room.kind = game;
                     room.last_winner = None;
                     room.result = None;
@@ -576,7 +586,7 @@ impl Hub {
                 bet,
                 turn_secs,
                 host: user.id,
-                seats: Default::default(),
+                seats: (0..game.seats()).map(|_| None).collect(),
                 kind: game,
                 game: None,
                 deadline: Instant::now(),
@@ -641,7 +651,7 @@ impl Hub {
             room.seats[i] = None;
         }
         let i = match seat {
-            Some(i) if i >= SEATS => return Err("No such seat"),
+            Some(i) if i >= room.seats.len() => return Err("No such seat"),
             Some(i) => i,
             None => room.seats.iter().position(Option::is_none).ok_or("All seats are taken, you are watching")?,
         };

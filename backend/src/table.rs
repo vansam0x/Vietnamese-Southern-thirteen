@@ -25,6 +25,10 @@ impl Kind {
             Kind::Phom => "phom",
         }
     }
+    /// Sam deals ten cards each, so one deck serves five.
+    pub fn seats(self) -> usize {
+        if self == Kind::Sam { 5 } else { 4 }
+    }
 }
 
 pub enum Table {
